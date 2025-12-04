@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Token Counter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 1.5rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      background: #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: #6366f1;
+      color: white;
+    }
+
+    .tab:hover:not(.active) {
+      background: #d0d0d0;
+    }
+
+    .input-section {
+      display: none;
+    }
+
+    .input-section.active {
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 1rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #6366f1;
+    }
+
+    .file-drop {
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 3rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .file-drop:hover,
+    .file-drop.dragover {
+      border-color: #6366f1;
+      background: #f0f0ff;
+    }
+
+    .file-drop input {
+      display: none;
+    }
+
+    .file-drop p {
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+
+    .file-drop .formats {
+      font-size: 0.85rem;
+      color: #999;
+    }
+
+    .file-info {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f0f0f0;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .file-info.visible {
+      display: block;
+    }
+
+    .model-select {
+      margin-bottom: 1.5rem;
+    }
+
+    .model-select label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .model-select select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+    }
+
+    .model-select select:focus {
+      outline: none;
+      border-color: #6366f1;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 1rem;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 1rem;
+    }
+
+    .btn:hover {
+      background: #5558e3;
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .result {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .result .count {
+      font-size: 4rem;
+      font-weight: bold;
+      color: #6366f1;
+    }
+
+    .result .label {
+      font-size: 1.2rem;
+      color: #666;
+      margin-top: 0.5rem;
+    }
+
+    .result .count.warning {
+      color: #f59e0b;
+    }
+
+    .warning-message {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .warning-message.visible {
+      display: block;
+    }
+
+    .error {
+      background: #fee;
+      color: #c00;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .loading.visible {
+      display: block;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Token Counter</h1>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="text">Texto</button>
+        <button class="tab" data-tab="file">Archivo</button>
+      </div>
+
+      <div class="model-select">
+        <label for="model">Modelo</label>
+        <select id="model">
+          <option value="claude-opus-4-5-20251101">Claude Opus 4.5</option>
+          <option value="claude-sonnet-4-5-20241022">Claude Sonnet 4.5</option>
+          <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+          <option value="claude-haiku-4-20250514">Claude Haiku 4</option>
+        </select>
+      </div>
+
+      <div id="text-input" class="input-section active">
+        <textarea id="prompt-text" placeholder="Pega aquí tu prompt..."></textarea>
+        <button class="btn" id="count-text-btn">Contar Tokens</button>
+      </div>
+
+      <div id="file-input" class="input-section">
+        <div class="file-drop" id="file-drop">
+          <input type="file" id="file-upload" accept=".txt,.md,.pdf,.json,.csv">
+          <p>Arrastra un archivo aquí o haz clic para seleccionar</p>
+          <span class="formats">Formatos: TXT, MD, PDF, JSON, CSV</span>
+        </div>
+        <div class="file-info" id="file-info">
+          <strong>Archivo:</strong> <span id="file-name"></span>
+        </div>
+        <button class="btn" id="count-file-btn" disabled>Contar Tokens</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="result-card">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Contando tokens...</p>
+      </div>
+      <div class="result hidden" id="result">
+        <div class="count" id="token-count">0</div>
+        <div class="label">tokens</div>
+        <div class="warning-message" id="warning">El prompt supera los 25,000 tokens</div>
+      </div>
+      <div class="error hidden" id="error"></div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const textInput = document.getElementById('text-input');
+    const fileInput = document.getElementById('file-input');
+    const promptText = document.getElementById('prompt-text');
+    const fileUpload = document.getElementById('file-upload');
+    const fileDrop = document.getElementById('file-drop');
+    const fileInfo = document.getElementById('file-info');
+    const fileName = document.getElementById('file-name');
+    const countTextBtn = document.getElementById('count-text-btn');
+    const countFileBtn = document.getElementById('count-file-btn');
+    const modelSelect = document.getElementById('model');
+    const resultCard = document.getElementById('result-card');
+    const loading = document.getElementById('loading');
+    const result = document.getElementById('result');
+    const tokenCount = document.getElementById('token-count');
+    const errorDiv = document.getElementById('error');
+    const warningDiv = document.getElementById('warning');
+
+    let selectedFile = null;
+
+    // Tab switching
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        if (tab.dataset.tab === 'text') {
+          textInput.classList.add('active');
+          fileInput.classList.remove('active');
+        } else {
+          textInput.classList.remove('active');
+          fileInput.classList.add('active');
+        }
+      });
+    });
+
+    // File drop handling
+    fileDrop.addEventListener('click', () => fileUpload.click());
+
+    fileDrop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      fileDrop.classList.add('dragover');
+    });
+
+    fileDrop.addEventListener('dragleave', () => {
+      fileDrop.classList.remove('dragover');
+    });
+
+    fileDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fileDrop.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFile(files[0]);
+      }
+    });
+
+    fileUpload.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      fileName.textContent = file.name;
+      fileInfo.classList.add('visible');
+      countFileBtn.disabled = false;
+    }
+
+    // Show results
+    function showLoading() {
+      resultCard.classList.remove('hidden');
+      loading.classList.add('visible');
+      result.classList.add('hidden');
+      errorDiv.classList.add('hidden');
+    }
+
+    function showResult(count) {
+      loading.classList.remove('visible');
+      result.classList.remove('hidden');
+      tokenCount.textContent = count.toLocaleString();
+
+      if (count > 25000) {
+        tokenCount.classList.add('warning');
+        warningDiv.classList.add('visible');
+      } else {
+        tokenCount.classList.remove('warning');
+        warningDiv.classList.remove('visible');
+      }
+    }
+
+    function showError(message) {
+      loading.classList.remove('visible');
+      errorDiv.classList.remove('hidden');
+      errorDiv.textContent = message;
+    }
+
+    // Count tokens from text
+    countTextBtn.addEventListener('click', async () => {
+      const text = promptText.value.trim();
+      if (!text) {
+        alert('Por favor, introduce un texto');
+        return;
+      }
+
+      showLoading();
+
+      try {
+        const response = await fetch('/api/count-tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            model: modelSelect.value
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showResult(data.input_tokens);
+        } else {
+          showError(data.error || 'Error al contar tokens');
+        }
+      } catch (err) {
+        showError('Error de conexión');
+      }
+    });
+
+    // Count tokens from file
+    countFileBtn.addEventListener('click', async () => {
+      if (!selectedFile) {
+        alert('Por favor, selecciona un archivo');
+        return;
+      }
+
+      showLoading();
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('model', modelSelect.value);
+
+      try {
+        const response = await fetch('/api/count-tokens-file', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showResult(data.input_tokens);
+        } else {
+          showError(data.error || 'Error al contar tokens');
+        }
+      } catch (err) {
+        showError('Error de conexión');
+      }
+    });
+  </script>
+</body>
+</html>
